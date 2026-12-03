@@ -3,7 +3,8 @@
   "module": "index.ts",
   "type": "module",
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "@types/node": "^26.6.11"
   },
   "peerDependencies": {
     "typescript": "^5.0.0"
@@ -14,7 +15,10 @@
     "logic-solver": "^2.0.1",
     "mathjs": "^14.0.1",
     "polygon-intersection": "^2.0.1",
-    "tsx": "^4.19.2"
+    "sharp": "^0.35.6",
+    "ts-node": "^10.9.2",
+    "tsx": "^4.19.2",
+    "webgpu": "^0.6.2"
   },
   "scripts": {
     "start": "./start.sh",
