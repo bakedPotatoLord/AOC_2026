@@ -1,11 +1,13 @@
 import { dispMatrix, getInput, numberSum, convertSign, v2, vectorEquals, vec2, abs, max, min, ceil, floor } from './helpers'
 
+import { solveSystem } from 'nerdamer/solve';
 
 const allkeys = new Set<string>()
 const keys = new Map<string,vec2>()
 
 let keyGetters: [string[],()=>void][] = [];
 
+let eqs:string[] = []
 
 /*
   define key->position memo
@@ -38,20 +40,18 @@ for(let i of raw){
   let type = i[0]
 
   if(type == "at"){
-    keys.set(i[1],v2(parseInt(i[2]), parseInt(i[3])) )
+
+    eqs.push(`${i[1]}x=${parseInt(i[2])}`)
+    eqs.push(`${i[1]}y=${parseInt(i[3])}`)
     allkeys.add(i[1])
   }else if(type == "is"){
     //is from
     let [a,x,y,b] = i.slice(1)
     allkeys.add(a)
     allkeys.add(b)
-    let v = v2(x,y)
-    
-    //requires b, sets a = b+v
-    keyGetters.push([[b],()=>keys.set(a,keys.get(b).cadd(v))])
-    
-    //requires a, sets b = a-v
-    keyGetters.push([[a],()=>keys.set(b,keys.get(a).csub(v))])
+
+    eqs.push(`${a}x=${b}x${x}`)
+    eqs.push(`${a}y=${b}y${y}`)
     
   }else if(type == "bet"){
     
@@ -60,29 +60,27 @@ for(let i of raw){
     allkeys.add(b);
     allkeys.add(c);
 
-    //requires b and c, sets a = (b+c)* 0.5
-    keyGetters.push([[b,c],()=> keys.set(a,keys.get(b).cadd(keys.get(c)).cmul(0.5))])
-    
-    //requires b and a, sets c = 2a - b 
-    keyGetters.push([[b,a],()=>keys.set(c,keys.get(a).cmul(2).csub(keys.get(b)))])
+    // a = 0.5b + 0.5c
 
-    //requires c and a, sets b = 2a - c
-    keyGetters.push([[a,c],()=>keys.set(b,keys.get(a).cmul(2).csub(keys.get(c)))])
+    eqs.push(`${a}x=0.5*${b}x+0.5*${c}x`)
+    eqs.push(`${a}y=0.5*${b}y+0.5*${c}y`)
 
   }
 }
+console.log(raw)
 
-while(true){
-  let initialKeys = keys.size
+console.log(eqs)
 
-  for(let [s,f] of keyGetters){
-    if(s.every(k=>keys.has(k))) f();
-  }
+console.log('starting solve')
+let s = solveSystem(eqs,)
 
-  console.log(keys.size,allkeys.size)
-  //break if no movement
-  if(initialKeys == keys.size) break
-}
+let text = s.elements[0].text()
+text = text.substring(1,text.length -1)
 
-console.log("SHOVEL",keys.get("SHOVEL"))
-console.log("X",keys.get("X"))
+let map = new Map(text.split(', ').map(e=>e.split(' => ')).map(([a,b])=>([a,Number(b)])))
+
+
+console.log(map.get('SHOVELx'))
+console.log(map.get('SHOVELy'))
+console.log(map.get('Xx'))
+console.log(map.get('Xy'))

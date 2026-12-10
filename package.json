@@ -14,6 +14,8 @@
     "@uandi/javascript-lp-solver": "^0.4.5",
     "logic-solver": "^2.0.1",
     "mathjs": "^14.0.1",
+    "nerdamer": "^2.1.0",
+    "nerdamer-prime": "^1.5.0",
     "polygon-intersection": "^2.0.1",
     "sharp": "^0.35.6",
     "ts-node": "^10.9.2",
