@@ -1,14 +1,27 @@
 import { dispMatrix, getInput, numberSum, convertSign, v2, vectorEquals, vec2, abs, max, min, ceil, floor } from './helpers'
 
-const inst = new Map<string,any[]>()
 
-const iinst = new Map<string,any[]>()
+const allkeys = new Set<string>()
+const keys = new Map<string,vec2>()
 
-const raw = (await getInput(7) )
-  .split("\n")
-  .map(l=>{
+let keyGetters: [string[],()=>void][] = [];
+
+
+/*
+  define key->position memo
+
+  define (inkey) -> (outkey, value)[] map
+
+  fill key->position with known positions
+  until no movement
+    for all keyGetter functions
+      if keys exist
+        get outkeys from
+*/
+
+const raw = (await getInput(7) ).split('\n').map(l=>{
     if(l.includes("is at",2)){
-      return ["at", ...l.split(/\,| is at/)]
+      return ["at", ...l.split(/\,| is at/)] 
     }
     else if(l.includes("is bet",2)){
       return ["bet", ...l.split(/\,| is between | and /)]
@@ -16,73 +29,60 @@ const raw = (await getInput(7) )
     else if(l.includes("is",2)){
       return ["is", ...l.split(/\,| is| from /)]
     }
-  })
+  });
+
+// console.log(raw)
 
 for(let i of raw){
-  inst.set(i[1], i)
 
   let type = i[0]
 
   if(type == "at"){
-    iinst.set(i[1], i)
+    keys.set(i[1],v2(parseInt(i[2]), parseInt(i[3])) )
+    allkeys.add(i[1])
   }else if(type == "is"){
     //is from
-    iinst.set(i[3],i)
+    let [a,x,y,b] = i.slice(1)
+    allkeys.add(a)
+    allkeys.add(b)
+    let v = v2(x,y)
+    
+    //requires b, sets a = b+v
+    keyGetters.push([[b],()=>keys.set(a,keys.get(b).cadd(v))])
+    
+    //requires a, sets b = a-v
+    keyGetters.push([[a],()=>keys.set(b,keys.get(a).csub(v))])
+    
   }else if(type == "bet"){
-    iinst.set(i[2],i)
-    iinst.set(i[3],i)
+    
+    let [a,b,c] = i.slice(1)
+    allkeys.add(a);
+    allkeys.add(b);
+    allkeys.add(c);
+
+    //requires b and c, sets a = (b+c)* 0.5
+    keyGetters.push([[b,c],()=> keys.set(a,keys.get(b).cadd(keys.get(c)).cmul(0.5))])
+    
+    //requires b and a, sets c = 2a - b 
+    keyGetters.push([[b,a],()=>keys.set(c,keys.get(a).cmul(2).csub(keys.get(b)))])
+
+    //requires c and a, sets b = 2a - c
+    keyGetters.push([[a,c],()=>keys.set(b,keys.get(a).cmul(2).csub(keys.get(c)))])
+
   }
 }
 
+while(true){
+  let initialKeys = keys.size
 
-console.log("raw", raw)
-
-let memo = new Map<string,vec2>()
-
-function getPos(key:string):vec2{
-
-  if(memo.has(key)) return memo.get(key)
-
-  let insts = inst.get(key)
-
-  let type = insts[0]
-
-  // console.log(type)
-
-  if(type == "at"){
-    let pos = v2(parseInt(insts[2]), parseInt(insts[3]))
-    memo.set(key, pos)
-    return pos
-  }else if(type == "is"){
-    let other = insts[4]
-    let pos = getPos(other)
-    let offset = v2(parseInt(insts[2]), parseInt(insts[3]))
-    let finalPos = pos.cadd(offset)
-    memo.set(key, finalPos)
-    return finalPos
-  }else if(type == "bet"){
-    let other1 = insts[2]
-    let other2 = insts[3]
-    let pos1 = getPos(other1)
-    let pos2 = getPos(other2)
-    let finalPos = pos1.cadd(pos2).div(2)
-    memo.set(key, finalPos)
-    return finalPos
+  for(let [s,f] of keyGetters){
+    if(s.every(k=>keys.has(k))) f();
   }
 
+  console.log(keys.size,allkeys.size)
+  //break if no movement
+  if(initialKeys == keys.size) break
 }
 
-
-console.log(getPos("SHOVEL").join(","))   
-
-let imemo = new Map<string,vec2>()
-function getInversePos(key:string):vec2{
-
-  if(imemo.has(key)) return imemo.get(key)
-
-  let insts = inst.get(key)
-  
-  let type = insts[0]
-
-
-}
+console.log("SHOVEL",keys.get("SHOVEL"))
+console.log("X",keys.get("X"))
