@@ -1,3 +1,4 @@
+import { all } from 'mathjs';
 import { dispMatrix, getInput, numberSum, convertSign, v2, vectorEquals, vec2, abs, max, min, ceil, floor } from './helpers/index.ts'
 import Matrix2 from './helpers/matrix2.ts';
 
@@ -145,9 +146,6 @@ function connects(v:vec2){
   })
 }
 
-function getPossible(v:vec2){
-
-}
 
 let printLUT = new Map([
   ['|',2],
@@ -239,21 +237,132 @@ let groups = starts.values().toArray().map(h=>{
       st.push(c.toHash())
     })
   }
-  return visited.values()
+  return visited
 })
 
 // console.log(groups)
 
-for(let g of groups){
-  for(let vh of g){
-    let v = vec2.fromHash(vh)
+function getPossible(v:vec2){
 
-    let bl = blocks(v)  
-    let cn = connects(v)
+  let all = new Set(['7','J','-','L','F','|'])
+  let bl = blocks(v)  
+  let cn = connects(v)
 
-    console.log(bl,cn)
-
-    break
+  if (bl.length >= 3 || cn.length>= 3) return []
+  
+  for(let [a,b] of bl){
+    //for blocks
+    if(a == -1){
+      //up
+      all.delete('|')
+      all.delete('L')
+      all.delete('J')
+    }else if(a == 1){
+      //down
+      all.delete('|')
+      all.delete('7')
+      all.delete('F')
+    }
+    else if(b == -1){
+      //left
+      all.delete('J')
+      all.delete('7')
+      all.delete('-')
+    }else if(b == 1){
+      //right
+      all.delete('F')
+      all.delete('L')
+      all.delete('-')
+    }
   }
-  break
+  for(let [a,b] of cn){
+    //connections
+    if(a == -1){
+      //up
+      all.delete('-')
+      all.delete('7')
+      all.delete('F')
+    }else if(a == 1){
+      //down
+      all.delete('-')
+      all.delete('J')
+      all.delete('L')
+    }
+    else if(b == -1){
+      //left
+      all.delete('F')
+      all.delete('L')
+      all.delete('|')
+    }else if(b == 1){
+      //right
+      all.delete('J')
+      all.delete('7')
+      all.delete('|')
+    }
+  }
+
+  return all
 }
+
+for(let g of groups){
+  // for(let vh of g.values()){
+  // let v = vec2.fromHash(vh)
+  let v = vec2.fromHash(g.values().next().value)
+  
+    for(let c of getPossible(v).values()){
+      //for each possible character opt
+      console.log(v,c)
+      mxx.set(v,c)
+
+      //attempt to fill in the rest
+      while(true){
+        edited = false
+        
+        for(let vh of g.values()){
+          //for vectors in this group  
+          let vi = vec2.fromHash(vh)
+          applyRules(vi)
+        }
+        // console.log("G",g)
+        if(!edited){
+          //done applying rules
+          let s = g.values().find((vh)=>mxx.get(vec2.fromHash(vh)) == '.')
+          console.log('no editing',s)
+
+          if(!s){
+            //if fully filled in (no dots)
+            break;
+          }else{
+            let vh = vec2.fromHash(s)
+            let poss:string = getPossible(vh).values().next().value as string
+            mxx.set(vh,poss)
+
+            console.log("poss",poss)
+          }
+        }
+      }
+      console.log('done')
+      dispMatrix(mxx.mx)
+    }
+
+
+  //   break
+  // }
+  // break
+}
+
+
+let totalTime = 0
+for(let i = 0;i<len; i++){
+  for(let j = 0;j<hei; j++){
+    let v = v2(i,j)
+    let char = mxx.get(v)
+    // console.log(v)
+    if(char == "#" || char == '.') continue;
+    let posfactor = 1 + (i) + ((j)*1e3)
+    let partTime = printLUT.get(char)
+    let total = partTime * posfactor
+    totalTime+=total
+  }
+}
+console.log(totalTime)
