@@ -66,3 +66,9 @@ for(let mx of raw){
 
 console.log(acc)
 
+//DDDDRRRR
+// RRRRDDDD
+// DDDDRRUURRDD
+
+// RRRRDLLLLDDDDRRUURRDD
+
