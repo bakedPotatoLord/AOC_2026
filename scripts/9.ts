@@ -1,6 +1,7 @@
 import { all } from 'mathjs';
 import { dispMatrix, getInput, numberSum, convertSign, v2, vectorEquals, vec2, abs, max, min, ceil, floor } from './helpers/index.ts'
 import Matrix2 from './helpers/matrix2.ts';
+import { idText } from 'typescript';
 
 const raw = (await getInput(9) )
   .split("\n")
@@ -117,19 +118,6 @@ function applyRules(v: vec2){
   }
 }
 
-// part 2
-
-/*
- bfs to find distinct groups of un-set nodes
- for each group
-  for each vector
-    find possible characters options
-    for each character option
-      set character option
-      attempt to fill rest with basic rules. 
-      if fail: reset all, try next char option
-      if success: continue to next group
-*/
 
 function blocks(v:vec2){
   return dirs4.filter(d=>
@@ -175,181 +163,120 @@ console.log(totalTime)
 
 //find goupings
 
-let visited = new Set<string>()
-let discovered = new Set<string>()
+let edges = new Map<string,string[]>()
 
-let starts = new Set<string>()
-let children = new Map<string,vec2[]>()
-
-let stk:vec2[] = []
 
 mxx.forIndices((i,j)=>{
   let v = v2(i,j)
-  stk.push(v)
-
-})
-
-//actual bfs now
-while(stk.length> 0){
-  let v = stk.pop()
-  // console.log(v)
-
-  if(mxx.get(v) != '.') continue
   let h = v.toHash()
+  let c = mxx.get(v)
 
-  if(visited.has(h)) continue
-  visited.add(h)
-
-  if(!discovered.has(h) ){
-    starts.add(h)
-  }
-
-  let ch = v.neighbors4
-  .map(v => v2(v[0],v[1]))
-  .filter(cv => mxx.inBounds(cv) && mxx.get(cv) == '.')
-
-  ch.forEach(cv=>discovered.add(cv.toHash()))
-  children.set(h,ch)
-  stk.push(...ch)
-}
-
-dispMatrix(mxx.mx)
-
-// console.log(starts)
-
-//now use children to find contigous groups
-
-let groups = starts.values().toArray().map(h=>{
-
-  // console.log(h)
-  //do dfs
-  let st = [h]
-  let visited = new Set<string>()
-
-  while(st.length >= 1){
-    let h0 = st.pop()
-
-    if(visited.has(h0)) continue
-    visited.add(h0)
-
-    children.get(h0).forEach(c=>{
-      // console.log("child",c)
-      st.push(c.toHash())
-    })
-  }
-  return visited
-})
-
-// console.log(groups)
-
-function getPossible(v:vec2){
-
-  let all = new Set(['7','J','-','L','F','|'])
-  let bl = blocks(v)  
-  let cn = connects(v)
-
-  if (bl.length >= 3 || cn.length>= 3) return []
-  
-  for(let [a,b] of bl){
-    //for blocks
-    if(a == -1){
-      //up
-      all.delete('|')
-      all.delete('L')
-      all.delete('J')
-    }else if(a == 1){
-      //down
-      all.delete('|')
-      all.delete('7')
-      all.delete('F')
-    }
-    else if(b == -1){
-      //left
-      all.delete('J')
-      all.delete('7')
-      all.delete('-')
-    }else if(b == 1){
-      //right
-      all.delete('F')
-      all.delete('L')
-      all.delete('-')
-    }
-  }
-  for(let [a,b] of cn){
-    //connections
-    if(a == -1){
-      //up
-      all.delete('-')
-      all.delete('7')
-      all.delete('F')
-    }else if(a == 1){
-      //down
-      all.delete('-')
-      all.delete('J')
-      all.delete('L')
-    }
-    else if(b == -1){
-      //left
-      all.delete('F')
-      all.delete('L')
-      all.delete('|')
-    }else if(b == 1){
-      //right
-      all.delete('J')
-      all.delete('7')
-      all.delete('|')
-    }
-  }
-
-  return all
-}
-
-for(let g of groups){
-  // for(let vh of g.values()){
-  // let v = vec2.fromHash(vh)
-  let v = vec2.fromHash(g.values().next().value)
-  
-    for(let c of getPossible(v).values()){
-      //for each possible character opt
-      console.log(v,c)
-      mxx.set(v,c)
-
-      //attempt to fill in the rest
-      while(true){
-        edited = false
-        
-        for(let vh of g.values()){
-          //for vectors in this group  
-          let vi = vec2.fromHash(vh)
-          applyRules(vi)
-        }
-        // console.log("G",g)
-        if(!edited){
-          //done applying rules
-          let s = g.values().find((vh)=>mxx.get(vec2.fromHash(vh)) == '.')
-          console.log('no editing',s)
-
-          if(!s){
-            //if fully filled in (no dots)
-            break;
-          }else{
-            let vh = vec2.fromHash(s)
-            let poss:string = getPossible(vh).values().next().value as string
-            mxx.set(vh,poss)
-
-            console.log("poss",poss)
-          }
+  let arr = []
+  if(c== "F"){
+    arr.push(v.cadd(vec2.right),v.cadd(vec2.down))
+  }else if(c == 'L'){
+    arr.push(v.cadd(vec2.up),v.cadd(vec2.right))
+  }else if(c == '7'){
+    arr.push(v.cadd(vec2.down),v.cadd(vec2.left))
+  }else if(c == 'J'){
+    arr.push(v.cadd(vec2.up),v.cadd(vec2.left))
+  }else if(c == '-'){
+    arr.push(v.cadd(vec2.left),v.cadd(vec2.right))
+  }else if(c == '|'){
+    arr.push(v.cadd(vec2.up),v.cadd(vec2.down))
+  }else if(c == '|'){
+    arr.push(v.cadd(vec2.up),v.cadd(vec2.down))
+  }else if(c == '.'){
+    let around = dirs4.forEach((a=>{
+      let aVec = v.cadd(a);
+      if(mxx.inBounds(aVec)){
+        let aChar = mxx.get(aVec)
+        if(!blocksMap.get(a).has(aChar)){
+          arr.push(aVec)
         }
       }
-      console.log('done')
-      dispMatrix(mxx.mx)
+      
+    }))
+  }
+
+  // edges.set(h,arr)
+  if(arr.length) edges.set(h,arr.map(v=>v.toHash()))
+})
+
+console.log("num nodes",edges.size)
+console.log("average edges",edges.values().map(a=>a.length).reduce((a,b)=>a+b,0) / edges.size  )
+console.log("num with 2 edges",edges.values().reduce((a,b)=>a+(b.length == 2 ? 1 : 0),0) )
+console.log("num with 3 edges",edges.values().reduce((a,b)=>a+(b.length == 3 ? 1 : 0),0) )
+console.log("num with 4 edges",edges.values().reduce((a,b)=>a+(b.length == 4 ? 1 : 0),0) )
+
+//contract the graph
+
+function hamCycle() {
+  const verts = [...edges.keys()];
+  if (verts.length === 0) return null;
+
+  let i = 0
+
+  const start = verts[0];
+  const path: string[] = [start];
+  const visited = new Set<string>([start]);
+
+  // Each frame represents one recursive DFS call.
+  const stack: { current: string; neighbors: string[]; index: number }[] = [
+    {
+      current: start,
+      neighbors: edges.get(start) ?? [],
+      index: 0
+    }
+  ];
+
+  while (stack.length > 0) {
+    // console.log(stack.length)
+    i++
+    if(i %10_000_000 == 0) console.log(path.length,stack.length,i)
+
+    const frame = stack[stack.length - 1];
+
+    // Have we visited every vertex?
+    if (path.length === verts.length) {
+      if (edges.get(frame.current)?.includes(start)) {
+        return [...path, start];
+      }
     }
 
+    // Exhausted all neighbors: backtrack.
+    if (frame.index >= frame.neighbors.length || path.length === verts.length) {
+      stack.pop();
 
-  //   break
-  // }
-  // break
+      const removed = path.pop()!;
+      visited.delete(removed);
+
+      continue;
+    }
+
+    // Try the next neighbor.
+    const neighbor = frame.neighbors[frame.index++];
+
+    if (visited.has(neighbor)) continue;
+
+    visited.add(neighbor);
+    path.push(neighbor);
+
+    stack.push({
+      current: neighbor,
+      neighbors: edges.get(neighbor) ?? [],
+      index: 0
+    });
+  }
+
+  return null;
 }
+
+// Check if it's valid to place vertex at current position
+
+let h = hamCycle()
+console.log("h,",h)
+
 
 
 let totalTime = 0
@@ -366,3 +293,26 @@ for(let i = 0;i<len; i++){
   }
 }
 console.log(totalTime)
+
+
+// F7F-.....7
+// |||F..|L..
+// ..||FJL-..
+// ...LJF-..J
+// L..7#L..-7
+// F..JF-.F7|
+// |F7#L..|||
+// |||F...JLJ
+// ||||..---7
+// LJLJL----J
+
+// F7F-7F7F-7
+// |||FJ||L7|
+// ||||FJL-J|
+// |LJLJF---J
+// L--7#L---7
+// F--JF-7F7|
+// |F7#L7||||
+// |||F7|LJLJ
+// |||||L---7
+// LJLJL----J
