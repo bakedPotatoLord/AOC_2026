@@ -26,9 +26,8 @@ console.log('p1',acc)
 //possible values
 let ps:[number,number][] = [[2026,1]]
 
-
 for(let [i,inst] of raw.reverse().entries()){
-  console.log(i)
+  //a = b+ c
   let a = inst[2]
   let op = inst[3]
   let opPlus = op == '+'
@@ -41,14 +40,12 @@ for(let [i,inst] of raw.reverse().entries()){
   //cond is ">" (greater than)
   let cgt = cond == '>'
 
-  //a = b+ c
-
   if(!cond ){
     ps.forEach(([p,l],i)=>{
       let lo = p
       let hi = p+l-1
-      let o1;
-      let o2;
+      let o1:number;
+      let o2:number;
       if(a == 'acc'){
         //new = old + <op> * <b>
         //old = new - <op> * <b>
@@ -60,7 +57,6 @@ for(let [i,inst] of raw.reverse().entries()){
         o1 = opm  * ( lo - Number(a))
         o2 = opm  * ( hi - Number(a))
       }
-
       ps[i][0] = min(o1,o2)
       ps[i][1] = abs(o1 - o2)+1
     })
@@ -141,11 +137,9 @@ for(let [i,inst] of raw.reverse().entries()){
     })
     ps = newps
 
-    //merge
+    //merge ranges
     ps.sort((a,b)=>a[0]- b[0]);
-
     const merged: [number, number][] = [ps[0]];
-
     for (const [start, length] of ps.slice(1)) {
       const end = start + length;
       const last = merged[merged.length - 1];
@@ -166,5 +160,3 @@ for(let [i,inst] of raw.reverse().entries()){
 }
 
 console.log("p2",ps.map(l=>l[1]).reduce((a,b)=>a+b,0))
-
-//not 17277857
