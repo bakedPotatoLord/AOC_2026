@@ -210,72 +210,77 @@ console.log("num with 4 edges",edges.values().reduce((a,b)=>a+(b.length == 4 ? 1
 //contract the graph
 
 function hamCycle() {
-  const verts = [...edges.keys()];
-  if (verts.length === 0) return null;
+  //size of array
+  let verts =[...edges.keys()];
+  let start =  verts[0]
+  let path:string[] = [start]
+  let visited = new Set<string>([start])
 
-  let i = 0
-
-  const start = verts[0];
-  const path: string[] = [start];
-  const visited = new Set<string>([start]);
-
-  // Each frame represents one recursive DFS call.
-  const stack: { current: string; neighbors: string[]; index: number }[] = [
-    {
-      current: start,
-      neighbors: edges.get(start) ?? [],
-      index: 0
-    }
-  ];
-
-  while (stack.length > 0) {
-    // console.log(stack.length)
-    i++
-    if(i %10_000_000 == 0) console.log(path.length,stack.length,i)
-
-    const frame = stack[stack.length - 1];
-
+  function dfs(current: string): boolean {
     // Have we visited every vertex?
-    if (path.length === verts.length) {
-      if (edges.get(frame.current)?.includes(start)) {
-        return [...path, start];
-      }
+
+    // console.log(path.length)
+    if (path.length === verts.length ) {
+      // Can we return to the starting vertex?
+      return edges.get(current)?.includes(start) ?? false;
     }
 
-    // Exhausted all neighbors: backtrack.
-    if (frame.index >= frame.neighbors.length || path.length === verts.length) {
-      stack.pop();
+    for (const neighbor of edges.get(current) ?? []) {
+      if (visited.has(neighbor)) continue;
 
-      const removed = path.pop()!;
-      visited.delete(removed);
+      visited.add(neighbor);
+      path.push(neighbor);
 
-      continue;
+      if (dfs(neighbor)) return true;
+      // Backtrack
+      path.pop();
+      visited.delete(neighbor);
     }
-
-    // Try the next neighbor.
-    const neighbor = frame.neighbors[frame.index++];
-
-    if (visited.has(neighbor)) continue;
-
-    visited.add(neighbor);
-    path.push(neighbor);
-
-    stack.push({
-      current: neighbor,
-      neighbors: edges.get(neighbor) ?? [],
-      index: 0
-    });
+    return false;
   }
 
+  if (verts.length === 0) return null;
+  if (dfs(start)) {
+    return [...path,start];
+  }
   return null;
 }
 
 // Check if it's valid to place vertex at current position
 
 let h = hamCycle()
-console.log("h,",h)
+console.log("h,",h,h.length,mx.length * mx[0].length)
 
+for(let i = 1;i<h.length-1; i++){
+  let last = h[i-1]
+  let curr = h[i]
+  let next = h[i+1]
 
+  let lastVec = vec2.fromHash(last)
+  let currVec = vec2.fromHash(curr)
+  let nextVec = vec2.fromHash(next)
+
+  let lastDir = lastVec.csub(currVec)
+  let nextDir = nextVec.csub(currVec)
+
+  let dirSet = new Set([lastDir.toHash(),nextDir.toHash()])
+  if(dirSet.has(vec2.up.toHash()) && dirSet.has(vec2.down.toHash())){
+    mxx.set(currVec,'|')
+  }else if(dirSet.has(vec2.left.toHash()) && dirSet.has(vec2.right.toHash())){
+    mxx.set(currVec,'-')
+  }else if(dirSet.has(vec2.up.toHash()) && dirSet.has(vec2.right.toHash())){
+    mxx.set(currVec,'L')
+  }else if(dirSet.has(vec2.up.toHash()) && dirSet.has(vec2.left.toHash())){
+    mxx.set(currVec,'J')
+  }else if(dirSet.has(vec2.down.toHash()) && dirSet.has(vec2.right.toHash())){
+    mxx.set(currVec,'F')
+  }else if(dirSet.has(vec2.down.toHash()) && dirSet.has(vec2.left.toHash())){
+    mxx.set(currVec,'7')
+  }
+
+}
+
+dispMatrix(mxx.mx)
 
 let totalTime = 0
 for(let i = 0;i<len; i++){
