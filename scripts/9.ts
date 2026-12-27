@@ -1,7 +1,5 @@
-import { all } from 'mathjs';
 import { dispMatrix, getInput, numberSum, convertSign, v2, vectorEquals, vec2, abs, max, min, ceil, floor } from './helpers/index.ts'
 import Matrix2 from './helpers/matrix2.ts';
-import { idText } from 'typescript';
 
 const raw = (await getInput(9) )
   .split("\n")
